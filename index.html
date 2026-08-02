@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9EBE4">
+<title>일일 복용 레일 — 재원</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<style>
+  :root{
+    --paper:#E9EBE4;
+    --card:#F6F7F3;
+    --ink:#191C18;
+    --muted:#6B7266;
+    --rail:#C9CEC0;
+    --line:#D5D9CE;
+    --dawn:#2F5D62;
+    --noon:#8A6D2F;
+    --dusk:#6B4A66;
+    --night:#2B3A55;
+    --warn:#A33B2A;
+    --ok:#3F6B3A;
+    --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Malgun Gothic",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#14170F;--card:#1D211A;--ink:#E6E9E0;--muted:#96A08E;
+      --rail:#333B2E;--line:#2A3126;
+      --dawn:#7FB6BC;--noon:#D3AC5E;--dusk:#B593B0;--night:#8AA3CE;
+      --warn:#E0806E;--ok:#8FBE86;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);color:var(--ink);font-family:var(--sans);
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+    padding:24px 16px 64px;
+  }
+  .wrap{max-width:640px;margin:0 auto}
+
+  /* ── 헤더 ── */
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
+    padding-bottom:14px;border-bottom:1.5px solid var(--ink)}
+  .brand h1{margin:0;font-size:23px;font-weight:800;letter-spacing:-.03em}
+  .brand p{margin:3px 0 0;font-family:var(--mono);font-size:11px;color:var(--muted);
+    letter-spacing:.08em;text-transform:uppercase}
+  .streak{text-align:right;flex-shrink:0}
+  .streak b{display:block;font-family:var(--mono);font-size:38px;font-weight:600;
+    line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .streak span{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em}
+
+  /* ── 모드 ── */
+  .modes{display:flex;gap:6px;margin:16px 0 4px;flex-wrap:wrap}
+  .modes button{
+    font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:7px 11px;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:2px;cursor:pointer;transition:.15s}
+  .modes button:hover{border-color:var(--muted)}
+  .modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .modes button:focus-visible{outline:2px solid var(--dawn);outline-offset:2px}
+  .modenote{font-size:12.5px;color:var(--muted);margin:8px 0 0;min-height:19px}
+
+  /* ── 타임라인 레일(시그니처) ── */
+  .rail{position:relative;margin-top:22px;padding-left:34px}
+  .rail::before{content:"";position:absolute;left:9px;top:6px;bottom:24px;
+    width:2px;background:var(--rail)}
+  .rail::after{content:"";position:absolute;left:9px;top:6px;width:2px;
+    height:var(--fill,0%);background:var(--ink);transition:height .5s cubic-bezier(.4,0,.2,1)}
+
+  .slot{position:relative;margin-bottom:26px}
+  .node{position:absolute;left:-34px;top:3px;width:20px;height:20px;border-radius:50%;
+    border:2px solid var(--rail);background:var(--paper);z-index:1;transition:.25s}
+  .slot.done .node{background:var(--accent);border-color:var(--accent)}
+  .slot-head{display:flex;align-items:baseline;gap:9px}
+  .slot-time{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;
+    letter-spacing:.05em}
+  .slot-name{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .slot-sub{font-size:12px;color:var(--muted);margin:2px 0 9px}
+
+  /* ── 항목 ── */
+  .item{display:flex;gap:11px;padding:10px 12px;background:var(--card);
+    border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:2px;margin-bottom:6px;cursor:pointer;transition:.15s}
+  .item:hover{border-color:var(--muted);border-left-color:var(--accent)}
+  .item.checked{opacity:.5}
+  .item.checked .item-name{text-decoration:line-through}
+  .item.off{opacity:.42;cursor:default;border-left-color:var(--rail)}
+  .item input{margin:2px 0 0;width:17px;height:17px;flex-shrink:0;accent-color:var(--ink);cursor:pointer}
+  .item-body{flex:1;min-width:0}
+  .item-name{font-size:14px;font-weight:600}
+  .item-dose{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:6px}
+  .item-why{font-size:12px;color:var(--muted);margin-top:3px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;
+    padding:1px 5px;border-radius:2px;margin-left:5px;vertical-align:1px}
+  .tag.opt{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .tag.warn{background:var(--warn);color:var(--paper)}
+  .tag.rx{background:var(--night);color:var(--paper)}
+
+  /* ── 보관함 ── */
+  details.shelf{margin-top:8px;border-top:1px solid var(--line);padding-top:14px}
+  details.shelf summary{font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+    color:var(--muted);cursor:pointer;list-style:none}
+  details.shelf summary::-webkit-details-marker{display:none}
+  details.shelf summary::before{content:"+ ";}
+  details.shelf[open] summary::before{content:"− ";}
+  .shelf-item{padding:9px 0;border-bottom:1px dotted var(--line);font-size:13px}
+  .shelf-item:last-child{border-bottom:none}
+  .shelf-item b{font-weight:600}
+  .shelf-item p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+  /* ── 히스토리 ── */
+  .history{margin-top:28px;border-top:1.5px solid var(--ink);padding-top:14px}
+  .history h2{font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+    color:var(--muted);margin:0 0 10px;font-weight:500;text-transform:uppercase}
+  .grid{display:flex;gap:4px}
+  .cell{flex:1;aspect-ratio:1;border:1px solid var(--line);border-radius:2px;
+    background:transparent;position:relative}
+  .cell[data-v="full"]{background:var(--ink);border-color:var(--ink)}
+  .cell[data-v="part"]{background:var(--rail);border-color:var(--rail)}
+  .cell[data-v="today"]{border-color:var(--ink);border-width:2px}
+  .foot{display:flex;justify-content:space-between;margin-top:10px;
+    font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .foot button{font-family:var(--mono);font-size:10.5px;background:none;border:none;
+    color:var(--muted);text-decoration:underline;cursor:pointer;padding:0}
+  .foot button:hover{color:var(--ink)}
+
+  .note{margin-top:24px;padding:12px 14px;border:1px dashed var(--line);border-radius:2px;
+    font-size:12px;color:var(--muted);line-height:1.6}
+  .note b{color:var(--warn)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>일일 복용 레일</h1>
+      <p id="today">—</p>
+    </div>
+    <div class="streak">
+      <b id="streak">0</b>
+      <span>연속 완주</span>
+    </div>
+  </header>
+
+  <div class="modes" role="group" aria-label="오늘 모드">
+    <button data-mode="weekday" aria-pressed="true">평일 기본</button>
+    <button data-mode="dinner" aria-pressed="false">회식 · 음주</button>
+    <button data-mode="weekend" aria-pressed="false">주말 · 집</button>
+  </div>
+  <p class="modenote" id="modenote"></p>
+
+  <div class="rail" id="rail"></div>
+
+  <details class="shelf">
+    <summary>루틴에서 뺀 것 (3)</summary>
+    <div class="shelf-item">
+      <b>DMAE 바이타트레이트 150mg</b> — 중단 권고
+      <p>DMAE는 콜린 흡수를 억제하는 물질이다. 옆 슬롯의 포스파티딜콜린 840mg과 정확히 반대 방향으로 작용한다. 인지 개선 대조시험은 대부분 무효였다.</p>
+    </div>
+    <div class="shelf-item">
+      <b>트루액티비5 B정</b> — 폐기
+      <p>B6 함량을 끝내 확인하지 못했고 잔량도 6정뿐이라 벤포벨로 통일. 불확실한 걸 계산에 넣지 않는 쪽이 낫다.</p>
+    </div>
+    <div class="shelf-item">
+      <b>Dopa-Mind (Neuravena 800mg)</b> — 선택 시험
+      <p>광고의 "74% 개선"은 800mg이 아니라 1,600mg 시험 결과다. 쓰려면 4주 단독 시험 후 체감 없으면 정리.</p>
+    </div>
+  </details>
+
+  <div class="history">
+    <h2>최근 14일</h2>
+    <div class="grid" id="grid"></div>
+    <div class="foot">
+      <span id="rate">—</span>
+      <span>
+        <button id="export">기록 내보내기</button> ·
+        <button id="reset">오늘 지우기</button>
+      </span>
+    </div>
+  </div>
+
+  <p class="note">
+    두타윈은 전문의약품이야. <b>베르베린은 CYP3A4를 억제해 두타스테리드 혈중농도를 올릴 수 있으니</b>
+    처방의에게 병용 사실을 반드시 알릴 것. 헌혈은 중단 후 6개월까지 금지, PSA 검사 때는 복용 사실을 알려야 해(수치가 약 절반으로 낮게 나옴).
+  </p>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// 복용 계획 데이터 — 여기만 고치면 앱 전체가 바뀜
+// ─────────────────────────────────────────────────────────────
+const PLAN = [
+  { id:"dawn", time:"07:00", name:"기상 직후 · 공복", accent:"var(--dawn)",
+    sub:"물 한 컵과 함께. 매일 같은 시각이 핵심.",
+    items:[
+      { id:"duta", name:"두타윈 0.5mg", dose:"1캡슐", tag:"rx", tagText:"전문약",
+        why:"탈모 목표를 실제로 담당하는 유일한 항목. 0.5mg이 이미 DHT를 90~94% 억제하는 포화 용량이라 더 올릴 이유가 없다." }
+    ]},
+  { id:"noon", time:"12:30", name:"점심 직후 · 회사", accent:"var(--noon)",
+    sub:"지용성이 몰린 슬롯이라 반드시 식후에.",
+    items:[
+      { id:"bcom", name:"벤포벨S정", dose:"1정", days:[1,3,5], tag:"warn", tagText:"월수금",
+        why:"피리독신 100mg. 국내 상한선과 같은 값이라 매일은 피한다." },
+      { id:"bcom2", name:"네이처메이드 Super B-Complex with C", dose:"1정", days:[2,4], tag:"opt", tagText:"화목",
+        why:"B6가 2mg뿐이라 벤포벨 쉬는 날에 넣어도 부담이 없다. 티아민 100mg으로 B1은 계속 이어진다." },
+      { id:"multi", name:"One A Day Men's Complete", dose:"1정",
+        why:"B6 2.17mg으로 낮아 벤포벨과 겹쳐도 부담이 적다. 아연·셀레늄·B12 기본 커버." },
+      { id:"vitd", name:"비타민 D 125mcg (5000IU)", dose:"1캡슐", days:[1,3,5], tag:"warn", tagText:"주3회",
+        why:"멀티에도 1000IU가 들어 있어 매일이면 합계 6000IU. UL 4000IU를 넘긴다." },
+      { id:"pc", name:"포스파티딜콜린 840mg", dose:"1캡슐",
+        why:"콜린 약 100mg 상당. 식사 지방과 함께 흡수가 낫다." },
+      { id:"o3a", name:"오메가-3 (EPA+DHA 1g)", dose:"1~2캡슐", tag:"opt", tagText:"신규",
+        why:"rTG 형태 + IFOS 인증 제품으로. 지방 있는 식사와 같이." },
+      { id:"dopa", name:"Dopa-Mind", dose:"1정", optional:true, tag:"opt", tagText:"선택",
+        why:"4주 시험용. 체감 없으면 정리." }
+    ]},
+  { id:"dusk", time:"19:00", name:"저녁 직후", accent:"var(--dusk)",
+    sub:"집밥이든 회식이든 식사 끝나고.",
+    items:[
+      { id:"ps", name:"포스파티딜세린 300mg", dose:"1캡슐",
+        why:"임상시험 표준 용량이 하루 300mg. 몇 주에 걸쳐 쌓이므로 매일 유지가 중요." },
+      { id:"creatine", name:"크레아틴 모노하이드레이트", dose:"5g", tag:"opt", tagText:"신규",
+        why:"타이밍은 결과에 거의 영향이 없다. 물이나 음료에 타서. 3~4주면 포화." },
+      { id:"berb", name:"베르베린 500mg", dose:"1캡슐", skipOnDinner:true, tag:"warn", tagText:"주의",
+        why:"탄수화물 있는 식사와 함께. 음주하는 날은 건너뜀. 두타윈과 12시간 간격." }
+    ]},
+  { id:"night", time:"22:30", name:"취침 1시간 전", accent:"var(--night)",
+    sub:"조명 낮추고 마무리.",
+    items:[
+      { id:"mag", name:"Neuro-Mag", dose:"원소 마그네슘 144mg",
+        why:"수면·인지를 본 RCT들이 저녁 투여였다. 성인 보충제 상한 350mg 안쪽." }
+    ]}
+];
+
+const MODE_NOTES = {
+  weekday:"기본 순서. 점심은 회사 식후, 저녁은 집 식후 기준.",
+  dinner:"베르베린은 오늘 건너뛰어. 술과 같이 가면 위장 부담이 커지고, 두타윈과의 간섭도 관리하기 어려워져.",
+  weekend:"식사 시간이 밀리면 슬롯 순서만 지키고 시계는 무시해도 돼. 공복 → 식후 → 식후 → 취침 전."
+};
+
+// ─────────────────────────────────────────────────────────────
+const KEY="jw-supp-v1";
+const todayKey=()=>new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
+
+let db=load();
+function load(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }
+  catch(e){ return {}; }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ /* 저장 불가 환경에서는 메모리로만 동작 */ }
+}
+
+function day(k=todayKey()){
+  if(!db[k]) db[k]={ mode:"weekday", checked:{}, dopa:false };
+  return db[k];
+}
+
+function activeItems(d, date=new Date()){
+  const dow=date.getDay();
+  const out=[];
+  PLAN.forEach(slot=>slot.items.forEach(it=>{
+    if(it.days && !it.days.includes(dow)) return;
+    if(it.optional && !d.dopa) return;
+    if(it.skipOnDinner && d.mode==="dinner") return;
+    out.push(it.id);
+  }));
+  return out;
+}
+
+function render(){
+  const d=day(), dow=new Date().getDay();
+  const names=["일","월","화","수","목","금","토"];
+  const now=new Date();
+  document.getElementById("today").textContent =
+    `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,"0")}.${String(now.getDate()).padStart(2,"0")} ${names[dow]}요일`;
+  document.getElementById("modenote").textContent = MODE_NOTES[d.mode];
+  document.querySelectorAll(".modes button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.mode===d.mode)));
+
+  const rail=document.getElementById("rail");
+  rail.innerHTML="";
+  const active=activeItems(d);
+
+  PLAN.forEach(slot=>{
+    const visible=slot.items.filter(it=>{
+      if(it.days && !it.days.includes(dow)) return false;
+      if(it.optional) return true;              // 선택 항목은 토글로 보여줌
+      return true;
+    });
+    const req=slot.items.filter(it=>active.includes(it.id));
+    const done=req.length>0 && req.every(it=>d.checked[it.id]);
+
+    const el=document.createElement("section");
+    el.className="slot"+(done?" done":"");
+    el.style.setProperty("--accent", slot.accent);
+    el.innerHTML=`
+      <div class="node"></div>
+      <div class="slot-head">
+        <span class="slot-time">${slot.time}</span>
+        <span class="slot-name">${slot.name}</span>
+      </div>
+      <p class="slot-sub">${slot.sub}</p>`;
+
+    visible.forEach(it=>{
+      const isActive=active.includes(it.id);
+      const checked=!!d.checked[it.id];
+      const row=document.createElement("label");
+      row.className="item"+(checked?" checked":"")+(isActive?"":" off");
+      const tag = it.tag ? `<span class="tag ${it.tag}">${it.tagText}</span>` : "";
+      let why=it.why;
+      if(!isActive && it.skipOnDinner) why="오늘은 음주 예정이라 건너뜀.";
+      if(!isActive && it.optional) why="시험 기간에만. 아래에서 켜기.";
+      row.innerHTML=`
+        <input type="checkbox" ${checked?"checked":""} ${isActive?"":"disabled"}>
+        <div class="item-body">
+          <div><span class="item-name">${it.name}</span><span class="item-dose">${it.dose}</span>${tag}</div>
+          <div class="item-why">${why}</div>
+        </div>`;
+      row.querySelector("input").addEventListener("change",e=>{
+        d.checked[it.id]=e.target.checked; save(); render();
+      });
+      el.appendChild(row);
+    });
+    rail.appendChild(el);
+  });
+
+  // 선택 항목 토글
+  const wrapT=document.createElement("div");
+  wrapT.className="modes";
+  wrapT.innerHTML=`<button id="dopatoggle" aria-pressed="${d.dopa}">Dopa-Mind 4주 시험 ${d.dopa?"켬":"끔"}</button>`;
+  rail.appendChild(wrapT);
+  wrapT.querySelector("button").addEventListener("click",()=>{
+    d.dopa=!d.dopa; if(!d.dopa) delete d.checked.dopa; save(); render();
+  });
+
+  const total=active.length;
+  const hit=active.filter(id=>d.checked[id]).length;
+  rail.style.setProperty("--fill", total? (hit/total*100)+"%" : "0%");
+
+  document.getElementById("streak").textContent=streak();
+  drawHistory();
+  save();
+}
+
+function isComplete(k){
+  const d=db[k]; if(!d) return false;
+  const date=new Date(k+"T12:00:00");
+  const act=activeItems(d,date);
+  return act.length>0 && act.every(id=>d.checked[id]);
+}
+
+function streak(){
+  let n=0; const c=new Date();
+  if(!isComplete(todayKey())) c.setDate(c.getDate()-1);
+  for(let i=0;i<400;i++){
+    const k=c.toLocaleDateString("sv-SE");
+    if(isComplete(k)){ n++; c.setDate(c.getDate()-1); } else break;
+  }
+  return n;
+}
+
+function drawHistory(){
+  const grid=document.getElementById("grid"); grid.innerHTML="";
+  let full=0, counted=0;
+  for(let i=13;i>=0;i--){
+    const c=new Date(); c.setDate(c.getDate()-i);
+    const k=c.toLocaleDateString("sv-SE");
+    const d=db[k];
+    const cell=document.createElement("div");
+    cell.className="cell";
+    cell.title=k;
+    if(d){
+      counted++;
+      const act=activeItems(d,new Date(k+"T12:00:00"));
+      const hit=act.filter(id=>d.checked[id]).length;
+      if(act.length && hit===act.length){ cell.dataset.v="full"; full++; }
+      else if(hit>0) cell.dataset.v="part";
+    }
+    if(i===0 && !cell.dataset.v) cell.dataset.v="today";
+    grid.appendChild(cell);
+  }
+  document.getElementById("rate").textContent =
+    counted? `기록된 ${counted}일 중 ${full}일 완주` : "기록 시작 전";
+}
+
+document.querySelectorAll(".modes button[data-mode]").forEach(b=>
+  b.addEventListener("click",()=>{ day().mode=b.dataset.mode; save(); render(); }));
+
+document.getElementById("reset").addEventListener("click",()=>{
+  day().checked={}; save(); render();
+});
+
+document.getElementById("export").addEventListener("click",async()=>{
+  const txt=JSON.stringify(db,null,2);
+  try{ await navigator.clipboard.writeText(txt);
+       document.getElementById("rate").textContent="클립보드에 복사됨"; setTimeout(drawHistory,1800); }
+  catch(e){ const w=window.open("","_blank"); if(w) w.document.write("<pre>"+txt+"</pre>"); }
+});
+
+render();
+setInterval(()=>{ if(!db[todayKey()]) render(); }, 60000); // 자정 넘어가면 새 날짜로
+</script>
+</body>
+</html>
